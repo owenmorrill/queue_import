@@ -1,0 +1,5 @@
+services:
+  queue_import.commands:
+    class: \Drupal\queue_import\Commands\QueueImportCommands
+    tags:
+      - { name: drush.command }
