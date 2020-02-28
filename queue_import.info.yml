@@ -3,3 +3,7 @@ type: module
 description: 'Import content with the Queue API.'
 core: 8.x
 package: 'Migration'
+
+dependencies:
+  - drupal:file
+  - drupal:media

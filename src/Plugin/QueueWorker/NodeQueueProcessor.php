@@ -27,20 +27,20 @@ class NodeQueueProcessor extends QueueWorkerBase {
       $output_term = QueueImportController::setToTerm($term);
       $output_terms[] = $output_term;
     }
-
     $fields = [
       'type' => 'article',
-      'title' => $data['title'],
-      'body' => [
-        'body_value' => $data['body'],
-        'body_format' => 'full_html',
-      ],
-      'legacy_id' => $data['post_id'],
-      'main_image' => QueueImportController::generateMediaEntity($data['featured_image']),
-      'tags' => $output_terms,
     ];
 
+    $image_id = QueueImportController::generateMediaEntity($data['main_image']);
+
+    $fields = array_filter($fields);
     $node = Node::create($fields);
+    $node->title = $data['title'];
+    $node->body->value = $data['body'];
+    $node->body->format = 'full_html';
+    $node->field_image = $image_id;
+    $node->field_tags = $output_terms;
+
     $node->save();
   }
 

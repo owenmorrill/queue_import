@@ -25,8 +25,8 @@ class QueueImportCommands extends DrushCommands {
     $data = [
       'title' => 'Greatest Import Test Ever',
       'body' => '<p>This will import to the node__body table as the body_value.</p>',
-      'featured_image' => 'https://thebikeshed.cc/wp-content/uploads/2014/07/Pacific-MC-CX-z.jpg',
-      'tags' => 'cx500, cafe racer, refurbish, build',
+      'main_image' => 'https://thebikeshed.cc/wp-content/uploads/2014/07/Pacific-MC-CX-z.jpg',
+      'tags' => ['cx500', 'cafe racer', 'refurbish', 'build'],
       'post_id' => 1,
     ];
 
