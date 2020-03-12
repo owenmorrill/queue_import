@@ -1,7 +1,7 @@
 name: 'Queue Import'
 type: module
 description: 'Import content with the Queue API.'
-core: 8.x
+core_version_requirement: ^8 || ^9
 package: 'Migration'
 
 dependencies:
