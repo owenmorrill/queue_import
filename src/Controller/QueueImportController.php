@@ -3,9 +3,9 @@
 namespace Drupal\queue_import\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\file\Entity\File;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\media\Entity\Media;
+use Drupal\Core\File\FileSystemInterface;
 
 /**
  * Class ImportContentController.
@@ -21,7 +21,7 @@ class QueueImportController extends ControllerBase {
     $moduleHandler = \Drupal::service('module_handler');
     if ($moduleHandler->moduleExists('media')) {
       $data = file_get_contents($uri);
-      $file = file_save_data($data, "public://test.jpg", FILE_EXISTS_RENAME);
+      $file = file_save_data($data, "public://test.jpg", FileSystemInterface::EXISTS_RENAME);
       $fid = $file->id();
 
       // Create an image from a url.
