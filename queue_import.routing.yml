@@ -1,0 +1,19 @@
+queue_import.settings:
+  path: '/admin/config/development/queue-import'
+  defaults:
+    _form: '\Drupal\queue_import\Form\QueueImportForm'
+    _title: 'Queue Import'
+  requirements:
+    _permission: 'administer site configuration'
+  options:
+    _admin_route: TRUE
+
+queue_view_form.form:
+  path: '/admin/config/development/queue-import/view'
+  defaults:
+    _form: '\Drupal\queue_import\Form\QueueViewForm'
+    _title: 'View Queues'
+  requirements:
+    _permission: 'administer site configuration'
+  options:
+    _admin_route: TRUE

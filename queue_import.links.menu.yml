@@ -1,0 +1,11 @@
+queue_import.settings:
+  title: 'Queue Import'
+  description: 'Queue import configuration settings.'
+  route_name: queue_import.settings
+  parent: system.admin_config_development
+
+queue_view_form.form:
+  title: 'View Queues'
+  description: 'View queue information.'
+  route_name: queue_import.queue_view_form
+  parent: queue_import.settings

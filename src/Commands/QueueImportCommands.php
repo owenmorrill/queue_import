@@ -2,6 +2,7 @@
 
 namespace Drupal\queue_import\Commands;
 
+use Drupal\queue_import\Controller\DataSourceConnection;
 use Drush\Commands\DrushCommands;
 
 /**
@@ -12,6 +13,30 @@ use Drush\Commands\DrushCommands;
  * of the services file to use.
  */
 class QueueImportCommands extends DrushCommands {
+
+  /**
+   * Importing Drupal content.
+   *
+   * @command queue-import:drupal
+   * @aliases qid7
+   * @usage queue-import:drupal
+   *   Imports Drupal content.
+   */
+  public function importDrupalContent() {
+    $queue = \Drupal::queue('node_queue_processor');
+    $queue->createQueue();
+    $data = [];
+
+    $query = "select nid, type from node";
+    $output = DataSourceConnection::DataSourceQuery($query);
+
+    foreach ($output as $node) {
+      $data['type'] = $node['type'];
+      $data = DataSourceConnection::GetDrupalFields($node['nid']);
+      $queue->createItem($data);
+      $this->output()->writeln("Queued: " . $node['nid']);
+    }
+  }
 
   /**
    * Test importing articles.
