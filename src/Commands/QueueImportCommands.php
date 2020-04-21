@@ -18,24 +18,55 @@ class QueueImportCommands extends DrushCommands {
    * Importing Drupal content.
    *
    * @command queue-import:drupal
-   * @aliases qid7
-   * @usage queue-import:drupal
+   * @aliases d7
+   * @options content_type Choose queue worker to use.
+   * @options limit Choose how many to import.
+   * @usage queue-import:drupal article
    *   Imports Drupal content.
    */
-  public function importDrupalContent() {
-    $queue = \Drupal::queue('node_queue_processor');
+  public function importDrupalContent($content_type = 'node', $limit = 1) {
+    $queue = $content_type . '_queue_processor';
+    $queue = \Drupal::queue($queue);
     $queue->createQueue();
     $data = [];
 
-    $query = "select nid, type from node";
+    if ($content_type == 'node') {
+      $query = "select nid, type from node order by nid asc limit $limit";
+    }
+    else {
+      $query = "select nid, type from node where type = '$content_type' order by nid asc limit $limit";
+    }
     $output = DataSourceConnection::DataSourceQuery($query);
 
     foreach ($output as $node) {
-      $data['type'] = $node['type'];
       $data = DataSourceConnection::GetDrupalFields($node['nid']);
+      $data['type'] = $node['type'];
+      $data['nid'] = $node['nid'];
       $queue->createItem($data);
-      $this->output()->writeln("Queued: " . $node['nid']);
+      $this->output()->writeln("Queued legacy nid: " . $node['nid']);
     }
+  }
+
+  /**
+   * Create queue worker field mapping.
+   *
+   * @command queue-import:field-map
+   * @aliases d7fm
+   * @options content_type Choose D8/D9 content type to map D7 fields against.
+   * @usage queue-import:field-map
+   *    Outputs queue worker field mapping for content type.
+   */
+  public function fieldMap($content_type) {
+    $queue_worker_builder = DataSourceConnection::queueWorkerGenerator($content_type);
+
+    $module_handler = \Drupal::service('module_handler');
+    $module_path = $module_handler->getModule('queue_import')->getPath();
+    $file = "$module_path/src/Plugin/QueueWorker/Map" . ucfirst($content_type) . "QueueWorker.php";
+
+    $fp = fopen($file,"wb");
+    fwrite($fp,$queue_worker_builder);
+    fclose($fp);
+    $this->output->writeln("Field map: " . print_r($queue_worker_builder));
   }
 
   /**
@@ -58,5 +89,59 @@ class QueueImportCommands extends DrushCommands {
     $queue = \Drupal::queue('node_queue_processor');
     $queue->createQueue();
     $queue->createItem($data);
+  }
+
+  /**
+   * Deletes or simply counts all nodes of specified content type.
+   *
+   * Note: Does not work with content_lock module enabled.
+   *
+   * @command queue-import:count-content
+   * @aliases qicount
+   * @options content_type Choose between articles, authors, etc.
+   * @usage queue-import:count-content
+   *   Runs count of all entities of the bundle authors.
+   * @usage queue-import:count-content --delete
+   *   Returns deletes all author node entities.
+   */
+  public function deleteNodes($content_type, $options = ['delete' => FALSE]) {
+    if ($content_type !== 'image') {
+      $result = \Drupal::entityQuery('node')
+        ->condition('type', $content_type)
+        ->execute();
+
+      if ($options['delete']) {
+        // entity_delete_multiple('node', $result);.
+        $result = array_slice($result, 0, 1000);
+
+        $storage_handler = \Drupal::entityTypeManager()->getStorage("node");
+        $entities = $storage_handler->loadMultiple($result);
+        $storage_handler->delete($entities);
+
+        $this->output()->writeln('Deleted ' . count($result) . ' ' . $content_type . '(s).');
+      }
+      else {
+        $this->output()->writeln('There are ' . count($result) . ' ' . $content_type . '(s) on the site.');
+      }
+    }
+    else {
+      $result = \Drupal::entityQuery('media')
+        ->condition('bundle', $content_type)
+        ->execute();
+
+      if ($options['delete']) {
+        // entity_delete_multiple('node', $result);.
+        $result = array_slice($result, 0, 1000);
+
+        $storage_handler = \Drupal::entityTypeManager()->getStorage("media");
+        $entities = $storage_handler->loadMultiple($result);
+        $storage_handler->delete($entities);
+
+        $this->output()->writeln('Deleted ' . count($result) . ' ' . $content_type . '(s).');
+      }
+      else {
+        $this->output()->writeln('There are ' . count($result) . ' ' . $content_type . '(s) on the site.');
+      }
+    }
   }
 }

@@ -3,6 +3,7 @@
 namespace Drupal\queue_import\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Queue\QueueWorkerBase;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\media\Entity\Media;
 use Drupal\Core\File\FileSystemInterface;
@@ -21,13 +22,13 @@ class QueueImportController extends ControllerBase {
     $moduleHandler = \Drupal::service('module_handler');
     if ($moduleHandler->moduleExists('media')) {
       $data = file_get_contents($uri);
-      $file = file_save_data($data, "public://test.jpg", FileSystemInterface::EXISTS_RENAME);
+      $file = file_save_data($data, "public://$uri", FileSystemInterface::EXISTS_RENAME);
       $fid = $file->id();
 
       // Create an image from a url.
       $fields = [
         'bundle' => 'image',
-        'name' => 'Queue Import Test Image',
+        'name' => $uri,
         'field_media_image' => [
           'target_id' => $fid,
           'alt' => '',
@@ -55,4 +56,121 @@ class QueueImportController extends ControllerBase {
 
     return $term->id();
   }
+
+  public static function queueWorkerHeader($content_type) {
+    $oct = $content_type;
+    $processor = $content_type . "_queue_processor";
+    $content_type = ucfirst($content_type);
+    $qw = $content_type . "QueueWorker";
+    $header = "<?php
+
+namespace Drupal\queue_import\Plugin\QueueWorker;
+
+use Drupal\Core\Queue\QueueWorkerBase;
+use Drupal\\node\Entity\Node;
+use Drupal\queue_import\Controller\QueueImportController;
+
+/**
+ * Processes $content_type Imports.
+ *
+ * @QueueWorker(
+ *   id = \"$processor\",
+ *   title = @Translation(\"Task Worker: $content_type Queue Processor\"),
+ *   cron = {\"time\" = 60}
+ * )
+ */
+class $qw extends QueueWorkerBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processItem(\$data) {
+    \$node = QueueImportController::outputNode(\$data['title']);
+
+    if (!is_object(\$node)) {
+      \$fields = [
+        'type' => '$oct',
+      ];
+    \t\$node = Node::create(\$fields);
+    }\n\r";
+
+    return $header;
+  }
+  public static function queueWorkerFooter() {
+    $footer = "
+  }
+
+}";
+    return $footer;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function outputTerms($terms) {
+    $output_terms = [];
+    foreach ($terms as $term) {
+      $output_term = QueueImportController::setToTerm($term);
+      $output_terms[] = $output_term;
+    }
+
+    return $output_terms;
+  }
+
+  public static function outputNode($title) {
+    $node = \Drupal::entityTypeManager()
+      ->getStorage('node')
+      ->loadByProperties(
+        [
+          'title' => $title,
+        ]);
+    reset($node);
+    $output[] = key($node);
+
+    return $output;
+  }
+
+  /**
+   * Manipulate HTML as appropriate.
+   *
+   * Here, we're using it to replace legacy images with Media-based ones.
+   */
+  public static function processHtml($html) {
+    $dom = new \DOMDocument();
+    libxml_use_internal_errors(TRUE);
+    $dom->loadHTML(mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8'), LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_use_internal_errors(FALSE);
+    $imgs = $dom->getElementsByTagName("img");
+    $i = $imgs->length - 1;
+    while ($i > -1) {
+      /** @var \DOMElement $img */
+      $img = $imgs->item($i);
+      $src = $img->getAttribute('src');
+      $embed_caption = $img->parentNode->nodeValue;
+      $mediaAsset = self::generateMediaEntity(basename($src), $embed_caption);
+
+      if (is_object($mediaAsset)) {
+        if (property_exists($mediaAsset, 'field_image_caption')) {
+          $caption = $mediaAsset->get('field_image_caption')->value;
+        }
+        else {
+          $caption = NULL;
+        }
+
+        $media = $dom->createElement('drupal-entity');
+        $media->setAttribute('data-align', 'none');
+        $media->setAttribute('data-caption', $caption);
+        $media->setAttribute('data-embed-button', 'embed_image');
+        $media->setAttribute('data-entity-embed-display', 'view_mode:media.embedded');
+        $media->setAttribute('data-entity-type', 'media');
+        $media->setAttribute('data-entity-uuid', $mediaAsset->uuid());
+        $img->parentNode->replaceChild($media, $img);
+      }
+
+      $i--;
+    }
+
+    return $dom->saveHTML();
+  }
+
 }

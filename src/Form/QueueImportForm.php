@@ -30,6 +30,9 @@ class QueueImportForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
+    $connection = \Drupal::database();
+    $output = $connection->query("select data from queue")->fetchAll();
+    var_dump($output);
 
     $config = $this->config('queue_import.settings');
 //    dpm($config->get('db_password'));

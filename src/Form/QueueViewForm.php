@@ -7,6 +7,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Queue\QueueFactory;
 use Drupal\Core\Queue\QueueWorkerManagerInterface;
 use Drupal\Core\Queue\SuspendQueueException;
+use Drupal\queue_import\Controller\DataSourceConnection;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -58,6 +59,11 @@ class QueueViewForm extends FormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
     $queue = $this->queueFactory->get('node_queue_processor');
+
+    $form['fields'] = [
+      '#type' => 'markup',
+      '#markup' => DataSourceConnection::fieldList(TRUE),
+    ];
 
     $form['help'] = [
       '#type' => 'markup',
