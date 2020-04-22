@@ -13,39 +13,43 @@ use Drupal\Core\File\FileSystemInterface;
  */
 class QueueImportController extends ControllerBase {
 
-  public static function queryData($query) {
-    // Query legacy data source here.
-  }
-
+  /**
+   * {@inheritdoc}
+   */
   public static function generateMediaEntity($uri) {
     $fid = NULL;
     $moduleHandler = \Drupal::service('module_handler');
     if ($moduleHandler->moduleExists('media')) {
       $data = file_get_contents($uri);
       $file = file_save_data($data, "public://$uri", FileSystemInterface::EXISTS_RENAME);
-      $fid = $file->id();
+      if ($file) {
+        $fid = $file->id();
 
-      // Create an image from a url.
-      $fields = [
-        'bundle' => 'image',
-        'name' => $uri,
-        'field_media_image' => [
-          'target_id' => $fid,
-          'alt' => '',
-          'title' => '',
-        ],
-      ];
-      $fields = array_filter($fields);
-      $media = Media::create($fields);
-      $media->save();
+        // Create an image from a url.
+        $fields = [
+          'bundle' => 'image',
+          'name' => $uri,
+          'field_media_image' => [
+            'target_id' => $fid,
+            'alt' => '',
+            'title' => '',
+          ],
+        ];
+        $fields = array_filter($fields);
+        $media = Media::create($fields);
+        $media->save();
+      }
     }
     else {
       \Drupal::logger('queue_import')->error('Media module not enabled.');
     }
-    // We're creating a media entity, but we're not altering content types, so just the image.
+
     return $fid;
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function setToTerm($name) {
     // Create a term from imported data.
     $term = Term::create([
@@ -57,6 +61,9 @@ class QueueImportController extends ControllerBase {
     return $term->id();
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function queueWorkerHeader($content_type) {
     $oct = $content_type;
     $processor = $content_type . "_queue_processor";
@@ -117,11 +124,13 @@ class $qw extends QueueWorkerBase {
     return $output_terms;
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function outputNode($title) {
     $node = \Drupal::entityTypeManager()
       ->getStorage('node')
-      ->loadByProperties(
-        [
+      ->loadByProperties([
           'title' => $title,
         ]);
     reset($node);

@@ -28,14 +28,8 @@ class QueueImportCommands extends DrushCommands {
     $queue = $content_type . '_queue_processor';
     $queue = \Drupal::queue($queue);
     $queue->createQueue();
-    $data = [];
 
-    if ($content_type == 'node') {
-      $query = "select nid, type from node order by nid asc limit $limit";
-    }
-    else {
-      $query = "select nid, type from node where type = '$content_type' order by nid asc limit $limit";
-    }
+    $query = "select nid, type from node order by nid desc limit $limit";
     $output = DataSourceConnection::DataSourceQuery($query);
 
     foreach ($output as $node) {
@@ -63,8 +57,8 @@ class QueueImportCommands extends DrushCommands {
     $module_path = $module_handler->getModule('queue_import')->getPath();
     $file = "$module_path/src/Plugin/QueueWorker/Map" . ucfirst($content_type) . "QueueWorker.php";
 
-    $fp = fopen($file,"wb");
-    fwrite($fp,$queue_worker_builder);
+    $fp = fopen($file, "wb");
+    fwrite($fp, $queue_worker_builder);
     fclose($fp);
     $this->output->writeln("Field map: " . print_r($queue_worker_builder));
   }
@@ -144,4 +138,5 @@ class QueueImportCommands extends DrushCommands {
       }
     }
   }
+
 }
