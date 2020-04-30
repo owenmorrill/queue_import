@@ -55,7 +55,7 @@ class QueueImportCommands extends DrushCommands {
 
     $module_handler = \Drupal::service('module_handler');
     $module_path = $module_handler->getModule('queue_import')->getPath();
-    $file = "$module_path/src/Plugin/QueueWorker/Map" . ucfirst($content_type) . "QueueWorker.php";
+    $file = "$module_path/src/Plugin/QueueWorker/Map" . ucfirst($content_type) . "QueueProcessor.php";
 
     $fp = fopen($file, "wb");
     fwrite($fp, $queue_worker_builder);

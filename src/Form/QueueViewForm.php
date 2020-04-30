@@ -2,6 +2,8 @@
 
 namespace Drupal\queue_import\Form;
 
+use Drupal\Core\Ajax\AjaxResponse;
+use Drupal\Core\Ajax\RedirectCommand;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Queue\QueueFactory;
@@ -68,16 +70,41 @@ class QueueViewForm extends FormBase {
    * {@inheritdoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
-    $queue = $this->queueFactory->get('node_queue_processor');
+    $config = $this->config('queue_view_form.settings');
 
-    $form['fields'] = [
-      '#type' => 'markup',
-      '#markup' => DataSourceConnection::fieldList(TRUE),
+    $numberofitems = ($this->queueFactory->get($config->get('processor'))) ? $this->queueFactory->get($config->get('processor'))->numberOfItems() : 0;
+
+//    $form['fields'] = [
+//      '#type' => 'markup',
+//      '#markup' => DataSourceConnection::fieldList(TRUE),
+//    ];
+
+    $form['queue_select'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Select Queue'),
+      '#options' => self::queueSelect(),
+      '#default_value' => $config->get('queue_select'),
+      '#weight' => '-99',
+      '#empty_option' => $this->t('- Select a queue -'),
+      '#ajax' => [
+        'callback' => [$this, 'setQueueProcessor'],
+        'event' => 'change',
+        'progress' => [
+          'type' => 'throbber',
+          'message' => t('Updating queue processor...'),
+        ],
+      ],
+    ];
+
+    $form['processor'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Queue Processor'),
+      '#default_value' => $config->get('processor'),
     ];
 
     $form['help'] = [
       '#type' => 'markup',
-      '#markup' => $this->t('Submitting this form will process the update_terms_processor queue which contains @number items.', ['@number' => $queue->numberOfItems()]),
+      '#markup' => $this->t('Submitting this form will process the update_terms_processor queue which contains @number items.', ['@number' => $numberofitems]),
     ];
 
     $form['actions']['#type'] = 'actions';
@@ -94,8 +121,7 @@ class QueueViewForm extends FormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
-    // @todo Need to add in which queueworker we want to process.
-    $processor = null;
+    $processor = $form_state->getValue('processor');
     if ($processor != null) {
       $queue = $this->queueFactory->get($processor);
       $queue_worker = $this->queueManager->createInstance($processor);
@@ -110,7 +136,7 @@ class QueueViewForm extends FormBase {
           break;
         }
         catch (\Exception $e) {
-          watchdog_exception('voa_import_content', $e);
+          watchdog_exception('queue_import', $e);
         }
       }
       $this->messenger->addMessage($this->t("Successfully processed queued items."));
@@ -118,6 +144,38 @@ class QueueViewForm extends FormBase {
     else {
       $this->messenger->addMessage($this->t("No processor setup."));
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function queueSelect() {
+    $output = ['empty' => 'empty'];
+    $connection = \Drupal::database();
+    $queues = $connection->query("select distinct name from queue")->fetchAllKeyed();
+
+    if (!empty($queues)) {
+      foreach ($queues as $key => $value) {
+        $output[$key] = $key;
+      }
+    }
+
+    return $output;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setQueueProcessor(array $form, FormStateInterface $form_state) {
+    $queue = $form_state->getValue('queue_select');
+    $config = \Drupal::service('config.factory')->getEditable('queue_view_form.settings');
+
+    $config->set('processor', $queue)->save();
+
+    $response = new AjaxResponse();
+    $url = \Drupal::service('path.current')->getPath();
+    $response->addCommand(new RedirectCommand('/~owen/devd8/admin/config/development/queue-import/view'));
+    return $response;
   }
 
 }

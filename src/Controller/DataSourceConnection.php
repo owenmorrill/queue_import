@@ -3,7 +3,6 @@
 namespace Drupal\queue_import\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\node\Entity\Node;
 
 /**
  * Class DataSourceConnection.
