@@ -1,14 +1,49 @@
 <?php
 
 /**
- * @file
- * Contains queue_import.module.
+ @file
+ Contains queue_import.module.
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Database\Database;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+
+function queue_import_install() {
+  // If we've already created the field, don't create it again.
+  if (!FieldStorageConfig::loadByName('node', 'field_migration_id')) {
+    FieldStorageConfig::create([
+      'label' => 'Migration ID',
+      'field_name' => 'field_migration_id',
+      'entity_type' => 'node',
+      'type' => 'integer',
+      'cardinality' => -1,
+    ])->save();
+  }
+
+  $types = \Drupal::entityTypeManager()
+    ->getStorage('node_type')
+    ->loadMultiple();
+
+  foreach (array_keys($types) as $key => $content_type) {
+    FieldConfig::create([
+      'field_name' => 'field_migration_id',
+      'entity_type' => 'node',
+      'bundle' => $content_type,
+      'label' => 'Migration ID',
+    ])->save();
+    \Drupal::service('entity_display.repository')
+      ->getFormDisplay('node', $content_type, 'default')
+      ->setComponent('field_migration_id', [
+        'type' => 'number',
+      ])
+      ->save();
+  }
+}
 
 /**
- * Implements hook_help().
+ Implements hook_help().
  */
 function queue_import_help($route_name, RouteMatchInterface $route_match) {
   switch ($route_name) {
