@@ -40,6 +40,7 @@ class NodeQueueProcessor extends QueueWorkerBase {
     $node->body->format = 'full_html';
     $node->field_image = $image_id;
     $node->field_tags = $output_terms;
+    $node->field_migration_id = $data['migration_id'];
 
     $node->save();
   }

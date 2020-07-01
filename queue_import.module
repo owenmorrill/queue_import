@@ -18,7 +18,7 @@ function queue_import_install() {
       'field_name' => 'field_migration_id',
       'entity_type' => 'node',
       'type' => 'integer',
-      'cardinality' => -1,
+      'cardinality' => 1,
     ])->save();
   }
 

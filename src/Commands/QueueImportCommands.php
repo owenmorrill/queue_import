@@ -77,7 +77,7 @@ class QueueImportCommands extends DrushCommands {
       'body' => '<p>This will import to the node__body table as the body_value.</p>',
       'main_image' => 'https://thebikeshed.cc/wp-content/uploads/2014/07/Pacific-MC-CX-z.jpg',
       'tags' => ['cx500', 'cafe racer', 'refurbish', 'build'],
-      'post_id' => 1,
+      'migration_id' => 1,
     ];
 
     $queue = \Drupal::queue('node_queue_processor');
