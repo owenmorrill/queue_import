@@ -20,6 +20,7 @@ class DataSourceConnection extends ControllerBase {
       $output .= "\t\t\$node->title = \$data['title'];\n";
       $output .= "\t\t\$node->body->value = \$data['body'];\n";
       $output .= "\t\t\$node->body->format = 'full_html';\n";
+      $output .= "\t\t\$node->field_migration_id = \$data['nid'];\n";
       foreach ($fields as $field) {
         $field->TABLE_NAME = str_replace('node__', '', $field->TABLE_NAME);
         $output .= "\t\t\$node->" . $field->TABLE_NAME . " = \$data['replace_with_legacy_fields'];\n";
