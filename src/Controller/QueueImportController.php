@@ -68,7 +68,7 @@ class QueueImportController extends ControllerBase {
     $oct = $content_type;
     $processor = $content_type . "_queue_processor";
     $content_type = ucfirst($content_type);
-    $qw = $content_type . "QueueWorker";
+    $qw = $content_type . "QueueProcessor";
     $header = "<?php
 
 namespace Drupal\queue_import\Plugin\QueueWorker;
