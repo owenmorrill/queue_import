@@ -41,7 +41,7 @@ class DataSourceConnection extends ControllerBase {
    */
   public static function fieldList($list = FALSE) {
     $output = "No fields returned from query.";
-    $fields = DataSourceConnection::DataSourceQuery("select field_name from field_config order by field_name asc")->fetch_all();
+    $fields = DataSourceConnection::DataSourceQuery("select field_name , bundle, entity_type from field_config_instance order by bundle asc")->fetch_all();
     if ($fields) {
       if ($list == FALSE) {
         $output = "\n";
