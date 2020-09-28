@@ -41,7 +41,7 @@ class DataSourceConnection extends ControllerBase {
    */
   public static function fieldList($list = FALSE) {
     $output = "No fields returned from query.";
-    $fields = DataSourceConnection::DataSourceQuery("select field_name , bundle, entity_type from field_config_instance order by bundle asc")->fetch_all();
+    $fields = DataSourceConnection::DataSourceQuery("select distinct field_name, bundle, entity_type from field_config_instance order by bundle asc")->fetch_all();
     if ($fields) {
       if ($list == FALSE) {
         $output = "\n";
@@ -50,9 +50,10 @@ class DataSourceConnection extends ControllerBase {
         }
       }
       else {
+        $fields = array_filter($fields);
         $output = "<p>Available Legacy (Drupal 7) Fields: </p><ul>\n";
         foreach ($fields as $field) {
-          $output .= "<li>" . $field[0] . "</li>";
+          $output .= "<li>" . $field[0] . ": " . $field[1] . " - " . $field[2] . "</li>";
         }
         $output .= "</ul>\n\r";
       }
