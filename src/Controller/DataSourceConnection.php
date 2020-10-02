@@ -17,8 +17,15 @@ class DataSourceConnection extends ControllerBase {
     $fields = $connection->query("SELECT DISTINCT TABLE_NAME FROM information_schema.tables where TABLE_NAME like 'node__field%' OR TABLE_NAME")->fetchAll();
     if ($fields) {
       $output = QueueImportController::queueWorkerHeader($content_type);
+
+      $output .= "\t\t\$body_image = strpos(\$data['body'], '<img');\n";
+      $output .= "\t\tif (\$body_image !== FALSE) {\n";
+      $output .= "\t\t\$body = QueueImportController::processHtml(\$data['body'];\n";
+      $output .= "\t\t } else {\n";
+      $output .= "\t\t\$body = \$data['body'];\n";
+      $output .= "\t\t}/n";
       $output .= "\t\t\$node->title = \$data['title'];\n";
-      $output .= "\t\t\$node->body->value = \$data['body'];\n";
+      $output .= "\t\t\$node->body->value = \$body;\n";
       $output .= "\t\t\$node->body->format = 'full_html';\n";
       $output .= "\t\t\$node->field_migration_id = \$data['nid'];\n";
       foreach ($fields as $field) {
@@ -50,10 +57,9 @@ class DataSourceConnection extends ControllerBase {
         }
       }
       else {
-        $fields = array_filter($fields);
         $output = "<p>Available Legacy (Drupal 7) Fields: </p><ul>\n";
         foreach ($fields as $field) {
-          $output .= "<li>" . $field[0] . ": " . $field[1] . " - " . $field[2] . "</li>";
+          $output .= "<li>" . $field[0] . "</li>";
         }
         $output .= "</ul>\n\r";
       }
@@ -74,7 +80,7 @@ class DataSourceConnection extends ControllerBase {
         $title = self::DataSourceQuery("select title from node where nid = $nid")->fetch_object();
         $output['title'] = $title->title;
         $body = self::DataSourceQuery("select body_value from field_data_body where entity_id = $nid")->fetch_object();
-        $output['body'] = utf8_decode($body->body_value);
+        $output['body'] = $body->body_value;
         $info = $field[0];
         $field_data = self::DataSourceQuery("SELECT * from field_data_$info where entity_id = '$nid'")->fetch_all();
         $output[$info] = $field_data;
