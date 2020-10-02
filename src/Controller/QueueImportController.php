@@ -4,6 +4,7 @@ namespace Drupal\queue_import\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Queue\QueueWorkerBase;
+use Drupal\node\Entity\Node;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\media\Entity\Media;
 use Drupal\Core\File\FileSystemInterface;
@@ -92,7 +93,7 @@ class $qw extends QueueWorkerBase {
    * {@inheritdoc}
    */
   public function processItem(\$data) {
-    \$node = QueueImportController::outputNode(\$data['title']);
+    \$node = QueueImportController::outputNode(\$data['nid']);
 
     if (!is_object(\$node)) {
       \$fields = [
@@ -127,16 +128,19 @@ class $qw extends QueueWorkerBase {
   /**
    * {@inheritdoc}
    */
-  public static function outputNode($title) {
-    $node = \Drupal::entityTypeManager()
-      ->getStorage('node')
-      ->loadByProperties([
-          'title' => $title,
-        ]);
-    reset($node);
-    $output[] = key($node);
+  public static function outputNode($nid) {
+    $query = \Drupal::entityQuery('node')->condition('field_migration_id', $nid);
+    $nids = $query->execute();
+    $nid = reset($nids);
+    if (!empty($nid) && is_numeric($nid)) {
+      // Return existing node.
+      $node = Node::load($nid);
+    }
+    else {
+      $node = '';
+    }
 
-    return $output;
+    return $node;
   }
 
   /**
