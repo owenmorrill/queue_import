@@ -20,9 +20,9 @@ class DataSourceConnection extends ControllerBase {
 
       $output .= "\t\t\$body_image = strpos(\$data['body'], '<img');\n";
       $output .= "\t\tif (\$body_image !== FALSE) {\n";
-      $output .= "\t\t\$body = QueueImportController::processHtml(\$data['body'];\n";
+      $output .= "\t\t\t\$body = QueueImportController::processHtml(\$data['body']);\n";
       $output .= "\t\t } else {\n";
-      $output .= "\t\t\$body = \$data['body'];\n";
+      $output .= "\t\t\t\$body = \$data['body'];\n";
       $output .= "\t\t}\n";
       $output .= "\t\t\$node->title = \$data['title'];\n";
       $output .= "\t\t\$node->body->value = \$body;\n";
