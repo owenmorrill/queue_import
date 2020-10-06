@@ -7,5 +7,5 @@ queue_import.settings:
 queue_view_form.form:
   title: 'View Queues'
   description: 'View queue information.'
-  route_name: queue_import.queue_view_form
+  route_name: queue_view_form.form
   parent: queue_import.settings

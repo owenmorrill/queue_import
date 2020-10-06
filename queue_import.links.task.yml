@@ -1,0 +1,10 @@
+queue_import.admin: # The first plugin ID
+  route_name: queue_import.settings
+  title: 'Queue Import Settings'
+  base_route: queue_import.settings
+
+queue_import.view_queues: # The second plugin ID
+  route_name: queue_view_form.form
+  title: 'View Queues'
+  base_route: queue_import.settings
+  weight: 100
