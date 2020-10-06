@@ -61,11 +61,7 @@ function checkFieldExists($content_type) {
     );
   }
 
-  if (!in_array('field_migration_id', array_keys($fields))) {
-    return TRUE;
-  } else {
-    return FALSE;
-  }
+  return (!in_array('field_migration_id', array_keys($fields))) ? TRUE : FALSE;
 }
 
 /**
