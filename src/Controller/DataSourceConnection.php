@@ -101,7 +101,8 @@ class DataSourceConnection extends ControllerBase {
       $dbname = $config->get('db_dbname');
       $username = $config->get('db_username');
       $pw = $config->get('db_password');
-      $mysql = mysqli_connect($hostname, $username, $pw, $dbname);
+      $port = $config->get('db_port');
+      $mysql = mysqli_connect($hostname, $username, $pw, $dbname, $port);
 
       $results = $mysql->query($query);
 

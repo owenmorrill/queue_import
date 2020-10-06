@@ -59,6 +59,12 @@ class QueueImportForm extends ConfigFormBase {
       '#default_value' => $config->get('db_dbname'),
     ];
 
+    $form['db_port'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Port'),
+      '#default_value' => ($config->get('db_port')) ? $config->get('db_port') : '3306',
+    ];
+
     $form['submit'] = [
       '#type' => 'submit',
       '#value' => $this->t('Submit'),
@@ -87,6 +93,7 @@ class QueueImportForm extends ConfigFormBase {
       ->set('db_username', $form_state->getValue('db_username'))
       ->set('db_password', $form_state->getValue('db_password'))
       ->set('db_dbname', $form_state->getValue('db_dbname'))
+      ->set('db_port', $form_state->getValue('db_port'))
       ->save();
   }
 
