@@ -30,7 +30,7 @@ class DataSourceConnection extends ControllerBase {
       $output .= "\t\t\$node->field_migration_id = \$data['nid'];\n";
       foreach ($fields as $field) {
         $field->TABLE_NAME = str_replace('node__', '', $field->TABLE_NAME);
-        $output .= "\t\t\$node->" . $field->TABLE_NAME . " = \$data['replace_with_legacy_fields'];\n";
+        $output .= "\t\t\$node->" . $field->TABLE_NAME . " = end(\$data['replace_with_legacy_fields']);\n";
       }
       $output .= "\t\t\$node->save();";
 
@@ -83,7 +83,7 @@ class DataSourceConnection extends ControllerBase {
         $output['body'] = $body->body_value;
         $info = $field[0];
         $field_data = self::DataSourceQuery("SELECT * from field_data_$info where entity_id = '$nid'")->fetch_all();
-        $output[$info] = $field_data;
+        $output[$info] = $field_data[0];
       }
     }
 

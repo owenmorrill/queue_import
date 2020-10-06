@@ -29,7 +29,7 @@ class QueueImportCommands extends DrushCommands {
     $queue = \Drupal::queue($queue);
     $queue->createQueue();
 
-    $query = "select nid, type from node order by nid desc limit $limit";
+    $query = "select nid, type from node where type = '$content_type' order by nid desc limit $limit";
     $output = DataSourceConnection::DataSourceQuery($query);
 
     foreach ($output as $node) {
