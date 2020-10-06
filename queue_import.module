@@ -5,6 +5,7 @@
  Contains queue_import.module.
  */
 
+use Drupal\Core\Field\FieldConfigInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -25,19 +26,45 @@ function queue_import_install() {
     ->getStorage('node_type')
     ->loadMultiple();
 
-  foreach (array_keys($types) as $key => $content_type) {
-    FieldConfig::create([
-      'field_name' => 'field_migration_id',
-      'entity_type' => 'node',
-      'bundle' => $content_type,
-      'label' => 'Migration ID',
-    ])->save();
-    \Drupal::service('entity_display.repository')
-      ->getFormDisplay('node', $content_type, 'default')
-      ->setComponent('field_migration_id', [
-        'type' => 'number',
-      ])
-      ->save();
+  foreach ($types as $content_type => $data) {
+    if (checkFieldExists($content_type)) {
+      FieldConfig::create([
+        'field_name' => 'field_migration_id',
+        'entity_type' => 'node',
+        'bundle' => $content_type,
+        'label' => 'Migration ID',
+      ])->save();
+      \Drupal::service('entity_display.repository')
+        ->getFormDisplay('node', $content_type, 'default')
+        ->setComponent('field_migration_id', [
+          'type' => 'number',
+        ])
+        ->save();
+    }
+  }
+}
+
+/**
+ * Custom function for finding field existence.
+ */
+function checkFieldExists($content_type) {
+  $entityManager = \Drupal::service('entity.manager');
+  $fields = [];
+
+  if (!empty($content_type)) {
+    $fields = array_filter(
+      $entityManager->getFieldDefinitions('node', $content_type),
+      function ($field_definition) {
+        return
+          $field_definition instanceof FieldConfigInterface;
+      }
+    );
+  }
+
+  if (!in_array('field_migration_id', array_keys($fields))) {
+    return TRUE;
+  } else {
+    return FALSE;
   }
 }
 
