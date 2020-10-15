@@ -21,8 +21,9 @@ class QueueImportController extends ControllerBase {
     $fid = NULL;
     $moduleHandler = \Drupal::service('module_handler');
     if ($moduleHandler->moduleExists('media')) {
-      $data = file_get_contents($uri);
-      $file = file_save_data($data, "public://$uri", FileSystemInterface::EXISTS_RENAME);
+      $file = file_get_contents($uri);
+      $filename = basename($uri);
+      $file = file_save_data($file, "public://$filename", FileSystemInterface::EXISTS_REPLACE);
       if ($file) {
         $fid = $file->id();
 
