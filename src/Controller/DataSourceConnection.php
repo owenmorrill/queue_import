@@ -103,6 +103,7 @@ class DataSourceConnection extends ControllerBase {
       $pw = $config->get('db_password');
       $port = $config->get('db_port');
       $mysql = mysqli_connect($hostname, $username, $pw, $dbname, $port);
+      $mysql->set_charset("utf8");
 
       $results = $mysql->query($query);
 
