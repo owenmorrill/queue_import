@@ -4,6 +4,10 @@ namespace Drupal\queue_import\Commands;
 
 use Drupal\queue_import\Controller\DataSourceConnection;
 use Drush\Commands\DrushCommands;
+use Drupal\Core\Queue\QueueFactory;
+use Drupal\Core\Extension\ModuleHandler;
+use Drupal\Core\Entity\Query\QueryInterface;
+use Drupal\Core\Entity\EntityTypeManager;
 
 /**
  * A Drush commandfile.
@@ -13,6 +17,52 @@ use Drush\Commands\DrushCommands;
  * of the services file to use.
  */
 class QueueImportCommands extends DrushCommands {
+
+  /**
+   * Queue service.
+   *
+   * @var \Drupal\Core\Queue\QueueFactory
+   */
+  protected $queueFactory;
+
+  /**
+   * Module handler service.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandler
+   */
+  protected $moduleHandler;
+
+  /**
+   * Node queue processor service.
+   *
+   * @var \Drupal\queue_import\Plugin\QueueWorker\NodeQueueProcessor
+   */
+  protected $nodeQueueProcessor;
+
+  /**
+   * Entity query service.
+   *
+   * @var \Drupal\Core\Entity\Query\QueryInterface
+   */
+  protected $entityQuery;
+
+  /**
+   * Entity type manager.
+   *
+   * @var Drupal\Core\Entity\EntityTypeManager
+   */
+  protected $entityTypeManager;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function __construct(QueueFactory $queueFactory, ModuleHandler $moduleHandler, NodeQueueProcessor $nodeQueueProcessor, QueryInterface $entityQuery, EntityTypeManager $entityTypeManager) {
+    $this->queueFactory = $queueFactory;
+    $this->moduleHandler = $moduleHandler;
+    $this->nodeQueueProcessor = $nodeQueueProcessor;
+    $this->entityQuery = $entityQuery;
+    $this->entityTypeManager = $entityTypeManager;
+  }
 
   /**
    * Importing Drupal content.
@@ -26,7 +76,7 @@ class QueueImportCommands extends DrushCommands {
    */
   public function importDrupalContent($content_type = 'node', $limit = 1) {
     $queue = $content_type . '_queue_processor';
-    $queue = \Drupal::queue($queue);
+    $queue = $this->queueFactory->$queue;
     $queue->createQueue();
 
     $query = "select nid, type from node where type = '$content_type' order by nid desc limit $limit";
@@ -53,7 +103,7 @@ class QueueImportCommands extends DrushCommands {
   public function fieldMap($content_type) {
     $queue_worker_builder = DataSourceConnection::queueWorkerGenerator($content_type);
 
-    $module_handler = \Drupal::service('module_handler');
+    $module_handler = $this->moduleHandler;
     $module_path = $module_handler->getModule('queue_import')->getPath();
     $file = "$module_path/src/Plugin/QueueWorker/Map" . ucfirst($content_type) . "QueueProcessor.php";
 
@@ -80,7 +130,7 @@ class QueueImportCommands extends DrushCommands {
       'migration_id' => 1,
     ];
 
-    $queue = \Drupal::queue('node_queue_processor');
+    $queue = $this->nodeQueueProcessor;
     $queue->createQueue();
     $queue->createItem($data);
   }
@@ -100,7 +150,7 @@ class QueueImportCommands extends DrushCommands {
    */
   public function deleteNodes($content_type, $options = ['delete' => FALSE]) {
     if ($content_type !== 'image') {
-      $result = \Drupal::entityQuery('node')
+      $result = $this->entityQuery
         ->condition('type', $content_type)
         ->execute();
 
@@ -108,7 +158,7 @@ class QueueImportCommands extends DrushCommands {
         // entity_delete_multiple('node', $result);.
         $result = array_slice($result, 0, 1000);
 
-        $storage_handler = \Drupal::entityTypeManager()->getStorage("node");
+        $storage_handler = $this->entityTypeManager->getStorage("node");
         $entities = $storage_handler->loadMultiple($result);
         $storage_handler->delete($entities);
 
@@ -119,7 +169,7 @@ class QueueImportCommands extends DrushCommands {
       }
     }
     else {
-      $result = \Drupal::entityQuery('media')
+      $result = $this->entityQuery
         ->condition('bundle', $content_type)
         ->execute();
 
@@ -127,7 +177,7 @@ class QueueImportCommands extends DrushCommands {
         // entity_delete_multiple('node', $result);.
         $result = array_slice($result, 0, 1000);
 
-        $storage_handler = \Drupal::entityTypeManager()->getStorage("media");
+        $storage_handler = $this->entityTypeManager->getStorage("media");
         $entities = $storage_handler->loadMultiple($result);
         $storage_handler->delete($entities);
 

@@ -3,7 +3,6 @@
 namespace Drupal\queue_import\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Queue\QueueWorkerBase;
 use Drupal\node\Entity\Node;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\media\Entity\Media;
@@ -105,6 +104,10 @@ class $qw extends QueueWorkerBase {
 
     return $header;
   }
+
+  /**
+   * QueueWorkerFooter footer.
+   */
   public static function queueWorkerFooter() {
     $footer = "
   }

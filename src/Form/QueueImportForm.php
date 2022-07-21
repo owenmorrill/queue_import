@@ -6,7 +6,7 @@ use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 
 /**
- * Class QueueImportForm.
+ * That class we have the functions for create, validate and submit the forms.
  */
 class QueueImportForm extends ConfigFormBase {
 
@@ -32,7 +32,6 @@ class QueueImportForm extends ConfigFormBase {
   public function buildForm(array $form, FormStateInterface $form_state) {
 
     $config = $this->config('queue_import.settings');
-//    dpm($config->get('db_password'));
 
     $form['db_host'] = [
       '#type' => 'textfield',

@@ -1,8 +1,8 @@
 <?php
 
 /**
- @file
- Contains queue_import.module.
+ * @file
+ * Contains queue_import.module.
  */
 
 use Drupal\Core\Field\FieldConfigInterface;
@@ -10,6 +10,9 @@ use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 
+/**
+ * Custom function for import install.
+ */
 function queue_import_install() {
   // If we've already created the field, don't create it again.
   if (!FieldStorageConfig::loadByName('node', 'field_migration_id')) {
@@ -47,7 +50,7 @@ function queue_import_install() {
 /**
  * Custom function for finding field existence.
  */
-function checkFieldExists($content_type) {
+function check_Field_Exists($content_type) {
   $entityManager = \Drupal::service('entity_field.manager');
   $fields = [];
 
@@ -55,8 +58,7 @@ function checkFieldExists($content_type) {
     $fields = array_filter(
       $entityManager->getFieldDefinitions('node', $content_type),
       function ($field_definition) {
-        return
-          $field_definition instanceof FieldConfigInterface;
+        return $field_definition instanceof FieldConfigInterface;
       }
     );
   }
@@ -65,7 +67,7 @@ function checkFieldExists($content_type) {
 }
 
 /**
- Implements hook_help().
+ * Implements hook_help().
  */
 function queue_import_help($route_name, RouteMatchInterface $route_match) {
   switch ($route_name) {

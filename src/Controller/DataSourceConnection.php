@@ -5,7 +5,7 @@ namespace Drupal\queue_import\Controller;
 use Drupal\Core\Controller\ControllerBase;
 
 /**
- * Class DataSourceConnection.
+ * Those class basically create the fields list.
  */
 class DataSourceConnection extends ControllerBase {
 
@@ -118,4 +118,5 @@ class DataSourceConnection extends ControllerBase {
     }
 
   }
+
 }
