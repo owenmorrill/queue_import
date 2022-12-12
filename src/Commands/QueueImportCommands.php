@@ -150,7 +150,8 @@ class QueueImportCommands extends DrushCommands {
    */
   public function deleteNodes($content_type, $options = ['delete' => FALSE]) {
     if ($content_type !== 'image') {
-      $result = $this->entityQuery
+      $result = \Drupal::entityQuery('node')
+        ->accessCheck(FALSE)
         ->condition('type', $content_type)
         ->execute();
 
@@ -162,6 +163,18 @@ class QueueImportCommands extends DrushCommands {
         $entities = $storage_handler->loadMultiple($result);
         $storage_handler->delete($entities);
 
+        $storage_handler2 = \Drupal::entityTypeManager()->getStorage("path_alias");
+        $entities2 = $storage_handler2->loadMultiple($result);
+        $storage_handler2->delete($entities2);
+
+        $mids = \Drupal::entityQuery('menu_link_content')
+          ->accessCheck(FALSE)
+          ->condition('menu_name', 'sidenav')
+          ->execute();
+        $controller = \Drupal::entityTypeManager()->getStorage('menu_link_content');
+        $entities = $controller->loadMultiple($mids);
+        $controller->delete($entities);
+
         $this->output()->writeln('Deleted ' . count($result) . ' ' . $content_type . '(s).');
       }
       else {
@@ -171,6 +184,7 @@ class QueueImportCommands extends DrushCommands {
     else {
       $result = $this->entityQuery
         ->condition('bundle', $content_type)
+        ->accessCheck(FALSE)
         ->execute();
 
       if ($options['delete']) {
