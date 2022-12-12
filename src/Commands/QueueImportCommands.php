@@ -4,10 +4,9 @@ namespace Drupal\queue_import\Commands;
 
 use Drupal\queue_import\Controller\DataSourceConnection;
 use Drush\Commands\DrushCommands;
-use Drupal\Core\Queue\QueueFactory;
-use Drupal\Core\Extension\ModuleHandler;
-use Drupal\Core\Entity\Query\QueryInterface;
-use Drupal\Core\Entity\EntityTypeManager;
+use RecursiveIteratorIterator;
+use Symfony\Component\Finder\Iterator\RecursiveDirectoryIterator;
+use Drupal\Component\Utility\Html;
 
 /**
  * A Drush commandfile.
@@ -19,49 +18,112 @@ use Drupal\Core\Entity\EntityTypeManager;
 class QueueImportCommands extends DrushCommands {
 
   /**
-   * Queue service.
+   * Import Git repo markdown file. Maybe.
    *
-   * @var \Drupal\Core\Queue\QueueFactory
+   * @command queue-import:md
+   * @usage queue-import:md
+   *   Imports markdown file from git source.
    */
-  protected $queueFactory;
+  public function gitMarkdownContent($url = "https://raw.githubusercontent.com/owenmorrill/snyk-docs/main/test.md") {
+    // @todo Add a per-node "synch" button with a link to origin repo file?
+    $file = file_get_contents($url);
+
+    $title = 'Test';
+    $mid = '9999';
+
+    $data = [
+      'title' => $title,
+      'body' => Html::escape($file),
+      'migration_id' => $mid,
+    ];
+
+    $queue = \Drupal::queue('markdown_queue_processor');
+    $queue->createQueue();
+    $queue->createItem($data);
+    \Drupal::logger('queue_import')->info("Markdown file queued: " . $title);
+  }
 
   /**
-   * Module handler service.
+   * Importing GitBook Markdown content.
    *
-   * @var \Drupal\Core\Extension\ModuleHandler
+   * @command queue-import:gmd
+   * @aliases gmd
+   * @options menu
+   * @usage queue-import:gmd
+   *   Imports Drupal content.
    */
-  protected $moduleHandler;
+  public function gitbookMarkdownContent($options = ['menu' => FALSE]) {
+    if ($options['menu']) {
+      \Drupal::logger('queue_import')->notice("Creating/updating menu items.");
+    }
+    $module_handler = \Drupal::service('module_handler');
+    $module_path = $module_handler->getModule('queue_import')->getPath();
+    $summary = file($module_path . '/mdtest/SUMMARY.md');
+    array_filter($summary);
+    $gbindex = [];
 
-  /**
-   * Node queue processor service.
-   *
-   * @var \Drupal\queue_import\Plugin\QueueWorker\NodeQueueProcessor
-   */
-  protected $nodeQueueProcessor;
+    foreach ($summary as $key => $summary_line) {
+      $parent_alias = '';
+      $toplevel = str_starts_with($summary_line, '*');
+      if (!str_starts_with($summary_line, '#') && !empty($summary_line)) {
+        $clean_line = trim(str_replace('* ', '', $summary_line));
+        preg_match('/\[(.*?)\]/s', $clean_line, $matched_title);
+        preg_match('/\]\((.*?)$/s', $clean_line, $matched_path);
 
-  /**
-   * Entity query service.
-   *
-   * @var \Drupal\Core\Entity\Query\QueryInterface
-   */
-  protected $entityQuery;
+        if (!empty($matched_title[0]) && !empty($matched_path[0])) {
+          $gboutput[0] = substr($matched_path[0], 2, -1);
+          $gboutput[1] = substr($matched_title[0], 1, -1);
+          $gboutput[2] = $key;
 
-  /**
-   * Entity type manager.
-   *
-   * @var Drupal\Core\Entity\EntityTypeManager
-   */
-  protected $entityTypeManager;
+          if ($toplevel === FALSE) {
+            $output = str_replace('/README.md', '', $gboutput[0]);
+            $output = explode('/', $output);
+            array_pop($output);
+            foreach ($output as $parent) {
+              $parent_alias .= '/'.$parent;
+            }
+          }
+          $gboutput[3] = $parent_alias;
+          $gbindex[] = $gboutput;
+        }
+      }
+    }
+    \Drupal::logger('queue_import')->notice("Total lines in SUMMARY.md: " . count($summary));
+    foreach($gbindex as $file) {
+      $parent_alias = '';
+      $gbalias = $file[0];
+      $gbtitle = $file[1];
+      $gbid = $file[2];
+      $gbparentid = $file[3];
+      if (file_exists($module_path . '/markdown/' . $file[0])) {
+        $filepath = $module_path . '/markdown/' . $file[0];
+        $gitbook_page = file_get_contents($filepath);
 
-  /**
-   * {@inheritdoc}
-   */
-  public function __construct(QueueFactory $queueFactory, ModuleHandler $moduleHandler, NodeQueueProcessor $nodeQueueProcessor, QueryInterface $entityQuery, EntityTypeManager $entityTypeManager) {
-    $this->queueFactory = $queueFactory;
-    $this->moduleHandler = $moduleHandler;
-    $this->nodeQueueProcessor = $nodeQueueProcessor;
-    $this->entityQuery = $entityQuery;
-    $this->entityTypeManager = $entityTypeManager;
+        // if # is not the first character...
+        $body = trim(substr($gitbook_page, strlen($gbtitle) + 2));
+        $gbalias = substr($gbalias, 0, -3);
+        $gbalias = str_replace('/README', '', $gbalias);
+
+        if (!empty($gbtitle)) {
+          $data = [
+            'title' => $gbtitle,
+            'body' => Html::escape($body),
+            'gitbook_id' => $gbid,
+            'path_alias' => '/' . $gbalias,
+            'parent' => $gbparentid ?? NULL,
+            'create_nav_items' => $options['menu'],
+          ];
+
+          $queue = \Drupal::queue('gitbook_queue_processor');
+          $queue->createQueue();
+          $queue->createItem($data);
+          \Drupal::logger('queue_import')->info("Markdown file queued: " . $gbtitle);
+        } else {
+          \Drupal::logger('queue_import')->error("First line issue: " . $gbtitle . ' - length of: ' . strlen($gbtitle));
+        }
+      }
+      \Drupal::logger('queue_import')->info("Queue command completed.");
+    }
   }
 
   /**
@@ -76,7 +138,7 @@ class QueueImportCommands extends DrushCommands {
    */
   public function importDrupalContent($content_type = 'node', $limit = 1) {
     $queue = $content_type . '_queue_processor';
-    $queue = $this->queueFactory->$queue;
+    $queue = \Drupal::queue($queue);
     $queue->createQueue();
 
     $query = "select nid, type from node where type = '$content_type' order by nid desc limit $limit";
@@ -103,7 +165,7 @@ class QueueImportCommands extends DrushCommands {
   public function fieldMap($content_type) {
     $queue_worker_builder = DataSourceConnection::queueWorkerGenerator($content_type);
 
-    $module_handler = $this->moduleHandler;
+    $module_handler = \Drupal::service('module_handler');
     $module_path = $module_handler->getModule('queue_import')->getPath();
     $file = "$module_path/src/Plugin/QueueWorker/Map" . ucfirst($content_type) . "QueueProcessor.php";
 
@@ -130,7 +192,7 @@ class QueueImportCommands extends DrushCommands {
       'migration_id' => 1,
     ];
 
-    $queue = $this->nodeQueueProcessor;
+    $queue = \Drupal::queue('node_queue_processor');
     $queue->createQueue();
     $queue->createItem($data);
   }
@@ -157,9 +219,9 @@ class QueueImportCommands extends DrushCommands {
 
       if ($options['delete']) {
         // entity_delete_multiple('node', $result);.
-        $result = array_slice($result, 0, 1000);
+        $result = array_slice($result, 0, 5000);
 
-        $storage_handler = $this->entityTypeManager->getStorage("node");
+        $storage_handler = \Drupal::entityTypeManager()->getStorage("node");
         $entities = $storage_handler->loadMultiple($result);
         $storage_handler->delete($entities);
 
@@ -182,7 +244,7 @@ class QueueImportCommands extends DrushCommands {
       }
     }
     else {
-      $result = $this->entityQuery
+      $result = \Drupal::entityQuery('media')
         ->condition('bundle', $content_type)
         ->accessCheck(FALSE)
         ->execute();
@@ -191,7 +253,7 @@ class QueueImportCommands extends DrushCommands {
         // entity_delete_multiple('node', $result);.
         $result = array_slice($result, 0, 1000);
 
-        $storage_handler = $this->entityTypeManager->getStorage("media");
+        $storage_handler = \Drupal::entityTypeManager()->getStorage("media");
         $entities = $storage_handler->loadMultiple($result);
         $storage_handler->delete($entities);
 

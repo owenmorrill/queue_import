@@ -11,9 +11,6 @@ use Drupal\Core\Queue\QueueWorkerManagerInterface;
 use Drupal\Core\Queue\SuspendQueueException;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\Messenger\MessengerInterface;
-use Drupal\Core\Database\Connection;
-use Drupal\Core\Config\ConfigFactory;
-use Drupal\Core\Path\CurrentPathStack;
 
 /**
  * Class ManuallyRunUpdateTermsForm.
@@ -42,36 +39,12 @@ class QueueViewForm extends FormBase {
   protected $messenger;
 
   /**
-   * Database service.
-   *
-   * @var \Drupal\Core\Database\Connection
-   */
-  protected $database;
-
-  /**
-   * Config factory service.
-   *
-   * @var \Drupal\Core\Config\ConfigFactory
-   */
-  protected $configFactory;
-
-  /**
-   * Path stack service.
-   *
-   * @var Drupal\Core\Path\CurrentPathStack
-   */
-  protected $pathCurrent;
-
-  /**
    * {@inheritdoc}
    */
-  public function __construct(QueueFactory $queue, QueueWorkerManagerInterface $queue_manager, MessengerInterface $messenger, Connection $database, ConfigFactory $configFactory, CurrentPathStack $pathCurrent) {
+  public function __construct(QueueFactory $queue, QueueWorkerManagerInterface $queue_manager, MessengerInterface $messenger) {
     $this->queueFactory = $queue;
     $this->queueManager = $queue_manager;
     $this->messenger = $messenger;
-    $this->database = $database;
-    $this->configFactory = $configFactory;
-    $this->pathCurrent = $pathCurrent;
   }
 
   /**
@@ -81,10 +54,7 @@ class QueueViewForm extends FormBase {
     return new static(
       $container->get('queue'),
       $container->get('plugin.manager.queue_worker'),
-      $container->get('messenger'),
-      $container->get('database'),
-      $container->get('config.factory'),
-      $container->get('path.current'),
+      $container->get('messenger')
     );
   }
 
@@ -103,6 +73,11 @@ class QueueViewForm extends FormBase {
 
     $numberofitems = ($this->queueFactory->get($config->get('processor'))) ? $this->queueFactory->get($config->get('processor'))->numberOfItems() : 0;
 
+//    $form['fields'] = [
+//      '#type' => 'markup',
+//      '#markup' => DataSourceConnection::fieldList(TRUE),
+//    ];
+
     $form['queue_select'] = [
       '#type' => 'select',
       '#title' => $this->t('Select Queue'),
@@ -115,7 +90,7 @@ class QueueViewForm extends FormBase {
         'event' => 'change',
         'progress' => [
           'type' => 'throbber',
-          'message' => $this->t('Updating queue processor...'),
+          'message' => t('Updating queue processor...'),
         ],
       ],
     ];
@@ -146,7 +121,7 @@ class QueueViewForm extends FormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $processor = $form_state->getValue('processor');
-    if ($processor != NULL) {
+    if ($processor != null) {
       $queue = $this->queueFactory->get($processor);
       $queue_worker = $this->queueManager->createInstance($processor);
 
@@ -175,7 +150,7 @@ class QueueViewForm extends FormBase {
    */
   public function queueSelect() {
     $output = ['empty' => 'empty'];
-    $connection = $this->database;
+    $connection = \Drupal::database();
     $queues = $connection->query("select distinct name from queue")->fetchAllKeyed();
 
     if (!empty($queues)) {
@@ -192,12 +167,12 @@ class QueueViewForm extends FormBase {
    */
   public function setQueueProcessor(array $form, FormStateInterface $form_state) {
     $queue = $form_state->getValue('queue_select');
-    $config = $this->configFactory->getEditable('queue_view_form.settings');
+    $config = \Drupal::service('config.factory')->getEditable('queue_view_form.settings');
 
     $config->set('processor', $queue)->save();
 
     $response = new AjaxResponse();
-    $url = $this->pathCurrent->getPath();
+    $url = \Drupal::service('path.current')->getPath();
     $response->addCommand(new RedirectCommand('/~owen/devd8/admin/config/development/queue-import/view'));
     return $response;
   }

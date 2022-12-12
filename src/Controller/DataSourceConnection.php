@@ -5,7 +5,7 @@ namespace Drupal\queue_import\Controller;
 use Drupal\Core\Controller\ControllerBase;
 
 /**
- * Those class basically create the fields list.
+ * Class DataSourceConnection.
  */
 class DataSourceConnection extends ControllerBase {
 
@@ -91,32 +91,12 @@ class DataSourceConnection extends ControllerBase {
   }
 
   /**
-   * Connect to mysql database (Drupal 7).
+   * Get markdown docs, maybe.
    */
-  public static function DataSourceQuery($query) {
-    $config = \Drupal::config('queue_import.settings');
+  public static function DataSourceQuery($file) {
+//    $file = "sites/default/files/markdown/README.md";
+    $output = file_get_contents($file);
 
-    try {
-      $hostname = $config->get('db_host');
-      $dbname = $config->get('db_dbname');
-      $username = $config->get('db_username');
-      $pw = $config->get('db_password');
-      $port = $config->get('db_port');
-      $mysql = mysqli_connect($hostname, $username, $pw, $dbname, $port);
-      $mysql->set_charset("utf8");
-
-      $results = $mysql->query($query);
-
-      mysqli_close($mysql);
-
-      return $results;
-    }
-    catch (\Exception $e) {
-      echo "Failed to get DB handle: " . $e->getMessage() . "\n";
-      exit;
-
-    }
-
+    var_dump($output);
   }
-
 }

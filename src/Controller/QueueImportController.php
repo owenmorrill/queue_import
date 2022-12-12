@@ -3,7 +3,10 @@
 namespace Drupal\queue_import\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Queue\QueueWorkerBase;
+use Drupal\menu_link_content\Entity\MenuLinkContent;
 use Drupal\node\Entity\Node;
+use Drupal\path_alias\Entity\PathAlias;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\media\Entity\Media;
 use Drupal\Core\File\FileSystemInterface;
@@ -12,6 +15,24 @@ use Drupal\Core\File\FileSystemInterface;
  * Class ImportContentController.
  */
 class QueueImportController extends ControllerBase {
+
+  /**
+   * {@inheritdoc }
+   */
+  public static function cleanLines(string $gitbooksummaryline) {
+    $clean_line = trim(str_replace('* ', '', $gitbooksummaryline));
+    $clean_line = trim(str_replace('/README', '', $clean_line));
+    preg_match('/\[(.*?)\]/s', $clean_line, $matched_title);
+    preg_match('/\]\((.*?)$/s', $clean_line, $matched_alias);
+    $matched_title = substr($matched_title[0], 1, -1);
+    $matched_alias = substr($matched_alias[0], 2, -4);
+
+    if (!str_starts_with($matched_alias, '/')) {
+      $matched_alias = '/' . $matched_alias;
+    }
+
+    return ['matched_title' => $matched_title, 'matched_alias' => $matched_alias];
+  }
 
   /**
    * {@inheritdoc}
@@ -104,10 +125,6 @@ class $qw extends QueueWorkerBase {
 
     return $header;
   }
-
-  /**
-   * QueueWorkerFooter footer.
-   */
   public static function queueWorkerFooter() {
     $footer = "
   }
