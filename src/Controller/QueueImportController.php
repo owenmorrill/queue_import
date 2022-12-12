@@ -150,7 +150,7 @@ class $qw extends QueueWorkerBase {
    * {@inheritdoc}
    */
   public static function outputNode($nid) {
-    $query = \Drupal::entityQuery('node')->condition('field_migration_id', $nid);
+    $query = \Drupal::entityQuery('node')->accessCheck(FALSE)->condition('field_migration_id', $nid);
     $nids = $query->execute();
     $nid = reset($nids);
     if (!empty($nid) && is_numeric($nid)) {
